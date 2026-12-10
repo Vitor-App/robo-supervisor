@@ -49,6 +49,10 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#e6edf
 .btn-emergencia:hover{background:#991b1b;}
 .btn-emergencia.ativo{background:#7f1d1d;animation:pulso 1s infinite;}
 @keyframes pulso{0%,100%{opacity:1;}50%{opacity:.6;}}
+.cenarios{display:flex;gap:6px;}
+.btn-cenario{background:#21262d;color:#e6edf3;border:1px solid #30363d;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:background .2s;}
+.btn-cenario:hover{background:#30363d;}
+.btn-cenario.ativo{background:#1f6feb;border-color:#1f6feb;}
 .relogio{font-family:'Courier New',monospace;font-size:14px;color:#58a6ff;min-width:76px;text-align:center;}
 .notif-wrapper{position:relative;cursor:pointer;font-size:20px;padding:4px 8px;}
 .notif-badge{position:absolute;top:-2px;right:-2px;background:#f85149;color:#fff;font-size:10px;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:700;}
@@ -171,7 +175,12 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#e6edf
       </div>
     </div>
   </div>
-  <button class="btn-emergencia" id="btnEmergencia" onclick="acionarEmergencia()">⬛ PARADA EMERGÊNCIA</button>
+  <div class="cenarios">
+    <button class="btn-cenario" id="cen1" onclick="iniciarCenario(1)">▶ Produção Normal</button>
+    <button class="btn-cenario" id="cen2" onclick="iniciarCenario(2)">▶ Alta Demanda</button>
+    <button class="btn-cenario" id="cen3" onclick="iniciarCenario(3)">▶ Falhas na Célula</button>
+  </div>
+  <button class="btn-emergencia" id="btnEmergencia" onclick="acionarEmergencia()">PARADA EMERGÊNCIA</button>
   <div class="topbar-right">
     <div class="relogio" id="relogio">00:00:00</div>
     <div class="notif-wrapper" onclick="toggleNotif()">
@@ -422,6 +431,19 @@ function liberarEmergencia() {
     });
 }
 
+// ── Cenarios de simulacao ──
+function iniciarCenario(n) {
+  fetch('/api/cenario', { method:'POST', body:String(n) })
+    .then(r => r.json())
+    .then(() => atualizarDados());
+}
+
+function marcarCenario(n) {
+  for (let i = 1; i <= 3; i++) {
+    document.getElementById('cen' + i).classList.toggle('ativo', i === n);
+  }
+}
+
 // ── RNF-03: Polling de telemetria a cada 1 segundo ──
 function atualizarDados() {
   fetch('/api/dados')
@@ -450,26 +472,33 @@ function atualizarDados() {
       // RF-10: Câmera
       const cam = document.getElementById('statusCam');
       if (cam) {
-        cam.textContent = d.statusCamera === 'online' ? '🟢 Processando' : '🔴 Offline';
+        cam.textContent = d.statusCamera === 'Processando' ? '🟢 Processando' : '🔴 ' + d.statusCamera;
+        cam.style.color = d.statusCamera === 'Processando' ? '#3fb950' : '#f85149';
       }
 
       // RF-11: Logs
       if (d.logs && d.logs.length) {
         const lista = document.getElementById('logsLista');
         const completo = document.getElementById('logsCompleto');
-        const html = d.logs.slice(-6).reverse()
+        const html = d.logs.slice(0, 6)
           .map(l => '<div class="log-item">' + escHTML(l) + '</div>').join('');
-        const htmlAll = d.logs.slice().reverse()
+        const htmlAll = d.logs
           .map(l => '<div class="log-item">' + escHTML(l) + '</div>').join('');
         lista.innerHTML = html;
         completo.innerHTML = htmlAll;
       }
+
+      marcarCenario(d.cenario);
 
       // RF-01: Emergência refletida na UI
       if (d.emEmergencia && !emEmergencia) {
         emEmergencia = true;
         document.getElementById('overlayEm').classList.add('visivel');
         document.getElementById('btnEmergencia').classList.add('ativo');
+      } else if (!d.emEmergencia && emEmergencia) {
+        emEmergencia = false;
+        document.getElementById('overlayEm').classList.remove('visivel');
+        document.getElementById('btnEmergencia').classList.remove('ativo');
       }
     })
     .catch(() => {});
@@ -492,8 +521,9 @@ function atualizarBadge(id, val) {
   el.className = 'badge';
   if (!val) return;
   const v = val.toLowerCase();
-  if (v.includes('hab') || v.includes('online') || v.includes('exec')) el.classList.add('verde');
-  else if (v.includes('stand') || v.includes('espera')) el.classList.add('amarelo');
+  if (v.includes('desab')) el.classList.add('vermelho');
+  else if (v.includes('hab') || v.includes('online') || v.includes('exec')) el.classList.add('verde');
+  else if (v.includes('instavel') || v.includes('espera')) el.classList.add('amarelo');
   else el.classList.add('vermelho');
 }
 
@@ -504,7 +534,7 @@ function atualizarIndicador(id, val) {
   if (!val) return;
   const v = val.toLowerCase();
   if (v.includes('exec') || v.includes('prod')) el.classList.add('azul');
-  else if (v.includes('stand') || v.includes('ocioso')) el.classList.add('verde');
+  else if (v.includes('aguard')) el.classList.add('verde');
   else el.classList.add('vermelho');
 }
 

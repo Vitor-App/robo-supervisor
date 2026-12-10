@@ -47,6 +47,8 @@ public class DadosHandler implements HttpHandler {
             + "\"oee\": " + DadosRobo.getOee() + ","
             + "\"disponibilidade\": " + DadosRobo.getDisponibilidade() + ","
             + "\"emEmergencia\": " + DadosRobo.isEmEmergencia() + ","
+            + "\"cenario\": " + DadosRobo.getCenario() + ","
+            + "\"nomeCenario\": \"" + DadosRobo.getNomeCenario() + "\","
             + "\"logs\": " + logsJson.toString()
             + "}";
     }

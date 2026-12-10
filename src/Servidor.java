@@ -15,6 +15,7 @@ public class Servidor {
         servidor.createContext("/", new PaginaHandler());
         servidor.createContext("/api/dados", new DadosHandler());
         servidor.createContext("/api/emergencia", new EmergenciaHandler());
+        servidor.createContext("/api/cenario", new CenarioHandler());
         servidor.start();
         System.out.println("servidor rodando em http://localhost:8080");
     }

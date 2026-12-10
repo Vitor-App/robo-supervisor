@@ -16,6 +16,8 @@ public class EmergenciaHandler implements HttpHandler {
             return;
         }
 
+        long inicio = System.currentTimeMillis();
+
         InputStream corpo = req.getRequestBody();
         String acao = new String(corpo.readAllBytes(), "UTF-8").trim();
 
@@ -25,7 +27,9 @@ public class EmergenciaHandler implements HttpHandler {
             DadosRobo.liberarEmergencia();
         }
 
-        String json = "{\"ok\": true, \"estado\": \""
+        long tempoMs = System.currentTimeMillis() - inicio;
+
+        String json = "{\"ok\": true, \"tempoMs\": " + tempoMs + ", \"estado\": \""
             + (DadosRobo.isEmEmergencia() ? "emergencia" : "normal") + "\"}";
 
         req.getResponseHeaders().add("Content-Type", "application/json");
